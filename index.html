@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>Creekside Lacrosse Tracker Pro</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#edf2f7;--card:#fff;--line:#d8e0ea;--text:#122033;--muted:#62738a;--brand:#0f172a;--blue:#2563eb;--blue-soft:#dbeafe;
+  --green:#15803d;--green-soft:#ecfdf3;--red:#b91c1c;--red-soft:#fff1f2;--amber:#d97706;--amber-soft:#fff7ed;
+  --shadow:0 12px 30px rgba(15,23,42,.08);--r:18px;--tap:56px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+button,input,select,textarea{font:inherit}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.app{max-width:1200px;margin:0 auto;padding:14px;display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:14px}
+.stack{display:grid;gap:12px}
+.row{display:grid;gap:10px}
+.row.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.row.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.row.cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.row.cols-5{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (max-width:900px){.row.cols-2,.row.cols-3,.row.cols-4,.row.cols-5{grid-template-columns:1fr}}
+label{display:block;font-size:.8rem;color:var(--muted);margin-bottom:4px}
+input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:14px;background:#fff}
+textarea{min-height:120px;resize:vertical}
+button{min-height:48px;padding:12px 14px;border-radius:15px;border:1px solid var(--line);background:#fff;color:var(--text);font-weight:700;cursor:pointer}
+button.big{min-height:var(--tap)}
+.primary{background:var(--blue);color:#fff;border-color:var(--blue)}
+.soft{background:var(--blue-soft);color:#1747a2;border-color:#bfd7ff}
+.good{background:var(--green-soft);color:var(--green);border-color:#bbf7d0}
+.bad{background:var(--red-soft);color:var(--red);border-color:#fecdd3}
+.warn{background:var(--amber-soft);color:var(--amber);border-color:#fed7aa}
+.dark{background:var(--brand);color:#fff;border-color:var(--brand)}
+.small{font-size:.84rem}
+.muted{color:var(--muted)}
+.topbar{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:start}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:#f8fafc;font-size:.84rem}
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.tabs button.active{background:var(--brand);color:#fff;border-color:var(--brand)}
+@media (max-width:900px){.tabs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.section{display:none}.section.active{display:grid;gap:14px}
+.scoreboard{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center}
+@media (max-width:900px){.scoreboard{grid-template-columns:1fr}}
+.score{border:1px solid var(--line);border-radius:18px;background:#f8fafc;padding:14px;text-align:center}
+.score h3{margin:0 0 8px;font-size:1rem;color:var(--muted)}
+.score .n{font-size:3rem;font-weight:800;line-height:1}
+.mid{text-align:center}
+.mid .period{font-size:1.1rem;font-weight:800}
+.mid .clock{font-size:2rem;font-weight:800;margin-top:6px}
+.mini-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.mini-grid button{min-height:46px}
+.summary{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+@media (max-width:900px){.summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{padding:12px;border:1px solid var(--line);border-radius:16px;background:#f8fafc;text-align:center}
+.stat .k{font-size:.82rem;color:var(--muted)}
+.stat .v{font-size:1.55rem;font-weight:800;margin-top:4px}
+.players{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:900px){.players{grid-template-columns:1fr}}
+.player{border:1px solid var(--line);border-radius:18px;padding:12px;background:#fff}
+.player-head{display:flex;justify-content:space-between;gap:10px;align-items:start;margin-bottom:8px}
+.player-name{font-weight:800;line-height:1.15}
+.player-sub{font-size:.83rem;color:var(--muted)}
+.stats-line{display:flex;flex-wrap:wrap;gap:8px;font-size:.8rem;color:var(--muted);margin-bottom:10px}
+.tapgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:900px){.tapgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.log-table,.table{width:100%;border-collapse:collapse}
+.log-table th,.log-table td,.table th,.table td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.log-table th,.table th{color:var(--muted);font-weight:700}
+.note{padding:10px 12px;border-radius:14px;background:#eff6ff;border:1px solid #bfdbfe;color:#1d4ed8;font-size:.9rem}
+.empty{padding:14px;border:1px dashed var(--line);border-radius:14px;color:var(--muted);text-align:center}
+.headerline{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.sticky{position:sticky;top:0;z-index:4;background:linear-gradient(var(--bg),var(--bg))}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="card stack sticky">
+    <div class="topbar">
+      <div>
+        <h1 style="margin:0 0 6px">Creekside Lacrosse Tracker Pro</h1>
+        <div class="muted">JV + Varsity, bigger sideline controls, game log, saved season data, and recap tools.</div>
+      </div>
+      <div class="pill" id="storagePill">Saved on this device</div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" data-tab="game">Game</button>
+      <button class="tab" data-tab="players">Players</button>
+      <button class="tab" data-tab="log">Log</button>
+      <button class="tab" data-tab="saved">Saved</button>
+      <button class="tab" data-tab="season">Season</button>
+    </div>
+  </div>
+
+  <section class="section active" id="tab-game">
+    <div class="card stack">
+      <div class="row cols-3">
+        <div><label>Team</label><select id="level"></select></div>
+        <div><label>Date</label><input id="date" type="date"></div>
+        <div><label>Opponent</label><input id="opponent" placeholder="Beachside"></div>
+      </div>
+      <div class="row cols-4">
+        <div><label>Location</label><select id="location"><option>Home</option><option>Away</option></select></div>
+        <div><label>Quarter</label><select id="quarter"><option>Q1</option><option>Q2</option><option>Halftime</option><option>Q3</option><option>Q4</option><option>OT</option><option>Final</option></select></div>
+        <div><label>Clock</label><input id="clock" placeholder="12:00"></div>
+        <div><label>Goalie</label><select id="goalie"></select></div>
+      </div>
+      <div class="scoreboard">
+        <div class="score">
+          <h3>Creekside</h3>
+          <div class="n" id="gf">0</div>
+          <div class="mini-grid">
+            <button class="good big" id="gfPlus">+ Goal</button>
+            <button id="gfMinus">- Goal</button>
+            <button class="soft" id="syncGoals">Sync</button>
+          </div>
+        </div>
+        <div class="mid">
+          <div class="period" id="periodText">Q1</div>
+          <div class="clock" id="clockText">12:00</div>
+          <div class="pill" style="justify-content:center;margin-top:10px">Tap Save after the game</div>
+        </div>
+        <div class="score">
+          <h3>Opponent</h3>
+          <div class="n" id="ga">0</div>
+          <div class="mini-grid">
+            <button class="bad big" id="gaPlus">+ Goal</button>
+            <button id="gaMinus">- Goal</button>
+            <button class="soft" id="oppShot">+ Shot Faced</button>
+          </div>
+        </div>
+      </div>
+      <div class="summary" id="summary"></div>
+      <div class="row cols-5">
+        <button class="primary big" id="saveGame">Save Game</button>
+        <button class="soft" id="newGame">New Game</button>
+        <button class="soft" id="undoBtn">Undo</button>
+        <button class="soft" id="exportCsv">Export Game CSV</button>
+        <button class="soft" id="printRecap">Print / Share Recap</button>
+      </div>
+    </div>
+
+    <div class="card stack">
+      <div class="headerline">
+        <h2 style="margin:0">Quick Actions</h2>
+        <div class="muted small">One tap for the most common game events.</div>
+      </div>
+      <div class="row cols-4">
+        <div><label>Scorer</label><select id="quickScorer"></select></div>
+        <div><label>Assist</label><select id="quickAssist"></select></div>
+        <div><label>Ground Ball / Draw Player</label><select id="quickUtility"></select></div>
+        <div><label>Goalie Minutes</label><input id="goalieMin" type="number" min="0" step="1" value="0"></div>
+      </div>
+      <div class="row cols-5">
+        <button class="good big" id="logGoal">Log Goal</button>
+        <button class="soft big" id="logShot">+ Shot + SOG</button>
+        <button class="soft big" id="logGB">+ Ground Ball</button>
+        <button class="soft big" id="logDC">+ Draw Control</button>
+        <button class="soft big" id="logSave">+ Save</button>
+      </div>
+      <div class="row cols-4">
+        <button class="warn" id="oppOnlyGoal">Opponent Goal Only</button>
+        <button class="warn" id="quickTO">+ Turnover</button>
+        <button class="warn" id="quickCT">+ Caused TO</button>
+        <button class="warn" id="quickPenalty">+ Penalty</button>
+      </div>
+      <div class="note">Tip: Log Goal automatically adds a goal, shot, shot on goal, and optional assist and scoring-log entry.</div>
+    </div>
+
+    <div class="card stack">
+      <h2 style="margin:0">Post-Game Recap</h2>
+      <textarea id="notes" placeholder="Strong second-half draw work, better ride, great goalie communication..."></textarea>
+      <div class="row cols-4">
+        <button class="good" id="generateRecap">Generate Recap</button>
+        <button id="copyRecap">Copy Recap</button>
+        <button class="bad" id="clearCurrent">Clear Current Game</button>
+        <button class="bad" id="clearSaved">Delete All Saved Games</button>
+      </div>
+      <textarea id="recap" placeholder="Your TeamSnap recap will show here."></textarea>
+      <div class="row cols-3">
+        <button class="soft" id="exportJson">Export All JSON</button>
+        <button class="soft" id="importJsonBtn">Import JSON Backup</button>
+        <button class="soft" id="downloadHtml">Download This App File</button>
+      </div>
+      <input type="file" id="importJsonFile" accept="application/json" class="hidden">
+    </div>
+  </section>
+
+  <section class="section" id="tab-players">
+    <div class="card stack">
+      <div class="headerline">
+        <h2 style="margin:0">Player Cards</h2>
+        <div class="pill" id="rosterCount">0 players</div>
+      </div>
+      <div class="players" id="players"></div>
+    </div>
+  </section>
+
+  <section class="section" id="tab-log">
+    <div class="card stack">
+      <div class="headerline"><h2 style="margin:0">Game Log</h2><button class="soft" id="addManualLog">Add Manual Log Row</button></div>
+      <div id="logWrap"></div>
+    </div>
+    <div class="card stack">
+      <h2 style="margin:0">Game Leaders</h2>
+      <div id="leaders"></div>
+    </div>
+  </section>
+
+  <section class="section" id="tab-saved">
+    <div class="card stack">
+      <div class="row cols-3">
+        <div><label>Filter Team</label><select id="savedFilter"><option value="All">All</option><option value="JV">JV</option><option value="Varsity">Varsity</option></select></div>
+        <div><label>Search Opponent</label><input id="savedSearch" placeholder="Nease"></div>
+        <div><label>Saved Games</label><div class="pill" id="savedCount">0 total</div></div>
+      </div>
+      <div id="savedGames"></div>
+    </div>
+  </section>
+
+  <section class="section" id="tab-season">
+    <div class="card stack">
+      <h2 style="margin:0">Season Snapshot</h2>
+      <div id="seasonSnapshot"></div>
+    </div>
+    <div class="card stack">
+      <h2 style="margin:0">Season Leaders</h2>
+      <div class="row cols-2">
+        <div>
+          <h3 style="margin:0 0 8px">JV</h3>
+          <div id="seasonLeadersJV"></div>
+        </div>
+        <div>
+          <h3 style="margin:0 0 8px">Varsity</h3>
+          <div id="seasonLeadersVarsity"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const ROSTERS={
+  JV:[
+    {num:1,name:'Abigail Miller'},{num:3,name:'Charlotte Curzio'},{num:4,name:'Delainey Champion'},{num:7,name:'Elizabeth Goforth'},
+    {num:8,name:'Milena Huovinen'},{num:9,name:'Noa Azoulay'},{num:11,name:'Ava Johnson'},{num:12,name:'Saniya Aleem'},
+    {num:15,name:'Maya Geerdes'},{num:16,name:'Abigail Tanner'},{num:21,name:'Payten Johnson'},{num:22,name:'Valentina Huovinen'},
+    {num:23,name:'Addison Pickus'},{num:24,name:'Caylee Booth'},{num:28,name:'Camille Garcia Bordas'},{num:29,name:'Casey Curzio'},{num:30,name:'Giavanna Giglio'}
+  ],
+  Varsity:[
+    {num:1,name:'Lilliana Rivera'},{num:2,name:'Brooke Geerdes'},{num:3,name:'Gabriela Ali'},{num:4,name:'Kelsee Hayes'},
+    {num:5,name:'Alyssa Ramirez'},{num:6,name:'Sierra Amescue'},{num:7,name:'Emily Stubbs'},{num:8,name:'Kaitlyn Auld'},
+    {num:9,name:'Steffi Kurteva'},{num:10,name:'Alice Bauman'},{num:11,name:'Taylor Harris'},{num:13,name:'Lauren Pickles'},
+    {num:14,name:'Isabella Armel'},{num:15,name:'Bailee Bister'},{num:16,name:'Addison Venzke'},{num:18,name:'Hanan Hassan'},
+    {num:19,name:'Alexis Charyak'},{num:20,name:'Madeline Shedlock'},{num:21,name:'Casey Curzio'},{num:23,name:'Lillyana Iasnik'},{num:27,name:'Lorelei Anderson'},{num:28,name:'Ava Rewey'},{num:31,name:'Katelyn Milton'}
+  ]
+};
+const STORAGE='creekside-lax-pro-v2';
+const STAT_KEYS=['goals','assists','ts','sog','gb','ct','to','dc','dw','sv','ga','min','pen'];
+const $=id=>document.getElementById(id);
+const els=['level','date','opponent','location','quarter','clock','goalie','goalieMin','gf','ga','periodText','clockText','summary','quickScorer','quickAssist','quickUtility','players','leaders','notes','recap','savedGames','savedFilter','savedSearch','savedCount','savedFilter','savedSearch','seasonSnapshot','seasonLeadersJV','seasonLeadersVarsity','storagePill','rosterCount','savedCount','logWrap','importJsonFile'].reduce((a,id)=>(a[id]=$(id),a),{});
+
+function makePlayer(p){return {...p,goals:0,assists:0,ts:0,sog:0,gb:0,ct:0,to:0,dc:0,dw:0,sv:0,ga:0,min:0,pen:0};}
+function newGame(level='JV'){
+  return {id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())),level,date:new Date().toISOString().slice(0,10),opponent:'',location:'Home',quarter:'Q1',clock:'12:00',gf:0,ga:0,goalieNum:'',goalieMin:0,notes:'',recap:'',log:[],history:[],players:ROSTERS[level].map(makePlayer)};
+}
+function loadState(){try{return JSON.parse(localStorage.getItem(STORAGE))||{current:newGame('JV'),saved:[]};}catch(e){return{current:newGame('JV'),saved:[]};}}
+let state=loadState();
+function saveState(){localStorage.setItem(STORAGE,JSON.stringify(state));els.storagePill.textContent='Saved on this device';}
+function g(){return state.current;}
+function clone(x){return JSON.parse(JSON.stringify(x));}
+function checkpoint(label){g().history.push({label,snapshot:clone(g())}); if(g().history.length>40) g().history.shift(); saveState();}
+function undo(){const h=g().history||[]; if(!h.length) return alert('Nothing to undo yet.'); const prev=h.pop().snapshot; const history=h; state.current=prev; state.current.history=history; render();}
+function syncForm(){const x=g(); x.level=els.level.value; x.date=els.date.value; x.opponent=els.opponent.value.trim(); x.location=els.location.value; x.quarter=els.quarter.value; x.clock=els.clock.value||'12:00'; x.goalieNum=els.goalie.value; x.goalieMin=Number(els.goalieMin.value||0); x.notes=els.notes.value;}
+function player(num){return g().players.find(p=>String(p.num)===String(num));}
+function fillSelect(select, players, blank=true){select.innerHTML=''; if(blank){const o=document.createElement('option');o.value='';o.textContent='—';select.appendChild(o);} players.forEach(p=>{const o=document.createElement('option');o.value=p.num;o.textContent=`#${p.num} ${p.name}`;select.appendChild(o);});}
+function setLevel(level){const old=g(); state.current=newGame(level); state.current.date=old.date||state.current.date; render();}
+function addStat(num,key,amt=1){const p=player(num); if(!p) return; p[key]=Math.max(0,Number(p[key]||0)+amt);}
+function totals(game=g()){const t={goals:0,assists:0,ts:0,sog:0,gb:0,ct:0,to:0,dc:0,dw:0,sv:0,pen:0}; game.players.forEach(p=>Object.keys(t).forEach(k=>t[k]+=Number(p[k]||0))); return t;}
+function topPlayer(game,key){const arr=[...game.players].sort((a,b)=>(b[key]||0)-(a[key]||0)); return arr[0]&&arr[0][key]?arr[0]:null;}
+function label(key){return ({goals:'Goals',assists:'Assists',ts:'Shots',sog:'Shots on Goal',gb:'Ground Balls',ct:'Caused TO',to:'Turnovers',dc:'Draw Controls',dw:'Draw Wins',sv:'Saves',pen:'Penalties'})[key]||key;}
+
+function switchTab(tab){document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===`tab-${tab}`));}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+
+function renderSummary(){const t=totals(); const data=[['Goals',g().gf],['Shots',t.ts],['SOG',t.sog],['GB',t.gb],['DC',t.dc],['Saves',t.sv],['CT',t.ct],['TO',t.to],['Pens',t.pen],['Goalie GA',g().ga],['Shot %',t.ts?Math.round((g().gf/t.ts)*100):0+'%'],['Save %',(g().ga+t.sv)?Math.round((t.sv/(g().ga+t.sv))*100):0+'%']];
+  els.summary.innerHTML=data.map(([k,v])=>`<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
+  els.gf.textContent=g().gf; els.ga.textContent=g().ga; els.periodText.textContent=g().quarter; els.clockText.textContent=g().clock||'12:00';
+}
+function statLine(p){return `G ${p.goals} · A ${p.assists} · TS ${p.ts} · SOG ${p.sog} · GB ${p.gb} · CT ${p.ct} · TO ${p.to} · DC ${p.dc} · DW ${p.dw} · SV ${p.sv}`;}
+function renderPlayers(){els.rosterCount.textContent=`${g().players.length} players`; els.players.innerHTML=g().players.map(p=>`<div class="player"><div class="player-head"><div><div class="player-name">${p.name}</div><div class="player-sub">#${p.num}</div></div><div class="pill">${g().level}</div></div><div class="stats-line">${statLine(p)}</div><div class="tapgrid">${[
+  ['+G',()=>quickGoalCard(p.num),'good'],['+A',()=>bump(p.num,'assists',1,'Assist'),'soft'],['+TS',()=>bumpShot(p.num,false),''],['+SOG',()=>bumpShot(p.num,true),''],['+GB',()=>bump(p.num,'gb',1,'Ground Ball'),''],['+CT',()=>bump(p.num,'ct',1,'Caused TO'),''],['+TO',()=>bump(p.num,'to',1,'Turnover'),'warn'],['+DC',()=>bump(p.num,'dc',1,'Draw Control'),''],['+DW',()=>bump(p.num,'dw',1,'Draw Win'),''],['+SV',()=>goalieSave(p.num),''],['+P',()=>bump(p.num,'pen',1,'Penalty'),'warn'],['-1',()=>decrementLatest(p.num),'bad']
+].map((item,idx)=>`<button class="${item[2]}" data-action="${idx}" data-num="${p.num}">${item[0]}</button>`).join('')}</div></div>`).join('');
+  document.querySelectorAll('#players button[data-action]').forEach(btn=>{
+    const num=btn.dataset.num; const idx=Number(btn.dataset.action); const actions=[()=>quickGoalCard(num),()=>bump(num,'assists',1,'Assist'),()=>bumpShot(num,false),()=>bumpShot(num,true),()=>bump(num,'gb',1,'Ground Ball'),()=>bump(num,'ct',1,'Caused TO'),()=>bump(num,'to',1,'Turnover'),()=>bump(num,'dc',1,'Draw Control'),()=>bump(num,'dw',1,'Draw Win'),()=>goalieSave(num),()=>bump(num,'pen',1,'Penalty'),()=>decrementLatest(num)];
+    btn.onclick=actions[idx];
+  });
+}
+function renderLeaders(){ const rows=['goals','assists','sog','gb','dc','sv'].map(k=>{const p=topPlayer(g(),k); return `<tr><td>${label(k)}</td><td>${p?`${p.name} (#${p.num})`:'—'}</td><td>${p?p[k]:0}</td></tr>`;}).join(''); els.leaders.innerHTML=`<table class="table"><thead><tr><th>Stat</th><th>Leader</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>`; }
+function renderLog(){ if(!g().log.length){els.logWrap.innerHTML='<div class="empty">No log entries yet.</div>'; return;} els.logWrap.innerHTML=`<table class="log-table"><thead><tr><th>Quarter</th><th>Clock</th><th>Event</th><th>Player</th><th>Assist / Note</th><th></th></tr></thead><tbody>${g().log.map((r,i)=>`<tr><td><input value="${r.quarter||''}" onchange="updateLog(${i},'quarter',this.value)"></td><td><input value="${r.clock||''}" onchange="updateLog(${i},'clock',this.value)"></td><td><input value="${r.event||''}" onchange="updateLog(${i},'event',this.value)"></td><td><input value="${r.player||''}" onchange="updateLog(${i},'player',this.value)"></td><td><input value="${r.note||''}" onchange="updateLog(${i},'note',this.value)"></td><td><button class="bad" onclick="deleteLog(${i})">Delete</button></td></tr>`).join('')}</tbody></table>`; }
+function renderSaved(){ const filter=els.savedFilter.value||'All'; const q=(els.savedSearch.value||'').toLowerCase(); let items=[...state.saved]; if(filter!=='All') items=items.filter(x=>x.level===filter); if(q) items=items.filter(x=>(x.opponent||'').toLowerCase().includes(q)); els.savedCount.textContent=`${state.saved.length} total`; if(!items.length){els.savedGames.innerHTML='<div class="empty">No matching saved games.</div>'; return;} els.savedGames.innerHTML=`<table class="table"><thead><tr><th>Date</th><th>Team</th><th>Opponent</th><th>Loc</th><th>Score</th><th>Result</th><th></th></tr></thead><tbody>${items.map(x=>{const result=x.gf>x.ga?'W':x.gf<x.ga?'L':'T'; return `<tr><td>${x.date||''}</td><td>${x.level}</td><td>${x.opponent||'—'}</td><td>${x.location}</td><td>${x.gf}-${x.ga}</td><td>${result}</td><td><button onclick="loadSaved('${x.id}')">Load</button></td></tr>`;}).join('')}</tbody></table>`; }
+function aggregateByLevel(level){const games=state.saved.filter(x=>x.level===level); let w=0,l=0,t=0,gf=0,ga=0; const players={}; ROSTERS[level].forEach(p=>players[p.num]={...makePlayer(p)}); games.forEach(game=>{gf+=Number(game.gf||0); ga+=Number(game.ga||0); if(game.gf>game.ga) w++; else if(game.gf<game.ga) l++; else t++; game.players.forEach(p=>STAT_KEYS.forEach(k=>players[p.num][k]+=Number(p[k]||0)));}); return {games,w,l,t,gf,ga,players:Object.values(players)};}
+function renderSeason(){ const jv=aggregateByLevel('JV'), v=aggregateByLevel('Varsity'); const table=`<table class="table"><thead><tr><th>Team</th><th>Games</th><th>Record</th><th>GF</th><th>GA</th><th>Diff</th></tr></thead><tbody><tr><td>JV</td><td>${jv.games.length}</td><td>${jv.w}-${jv.l}-${jv.t}</td><td>${jv.gf}</td><td>${jv.ga}</td><td>${jv.gf-jv.ga}</td></tr><tr><td>Varsity</td><td>${v.games.length}</td><td>${v.w}-${v.l}-${v.t}</td><td>${v.gf}</td><td>${v.ga}</td><td>${v.gf-v.ga}</td></tr></tbody></table>`; els.seasonSnapshot.innerHTML=table;
+  const leaderTable=data=>`<table class="table"><thead><tr><th>Stat</th><th>Leader</th><th>Total</th></tr></thead><tbody>${['goals','assists','sog','gb','dc','sv'].map(k=>{const arr=[...data.players].sort((a,b)=>(b[k]||0)-(a[k]||0)); const p=arr[0]; return `<tr><td>${label(k)}</td><td>${p&&p[k]?`${p.name} (#${p.num})`:'—'}</td><td>${p&&p[k]?p[k]:0}</td></tr>`;}).join('')}</tbody></table>`;
+  els.seasonLeadersJV.innerHTML=leaderTable(jv); els.seasonLeadersVarsity.innerHTML=leaderTable(v);
+}
+function renderForm(){ els.level.innerHTML=['JV','Varsity'].map(v=>`<option ${g().level===v?'selected':''}>${v}</option>`).join(''); els.date.value=g().date||''; els.opponent.value=g().opponent||''; els.location.value=g().location||'Home'; els.quarter.value=g().quarter||'Q1'; els.clock.value=g().clock||'12:00'; els.notes.value=g().notes||''; els.goalieMin.value=g().goalieMin||0; fillSelect(els.quickScorer,g().players); fillSelect(els.quickAssist,g().players); fillSelect(els.quickUtility,g().players); fillSelect(els.goalie,g().players); els.goalie.value=g().goalieNum||''; }
+function render(){ renderForm(); renderSummary(); renderPlayers(); renderLeaders(); renderLog(); renderSaved(); renderSeason(); saveState(); }
+
+function pushLog(event, playerText='', note=''){ g().log.unshift({quarter:g().quarter,clock:g().clock||'12:00',event,player:playerText,note}); }
+function bump(num,key,amt,labelText){ checkpoint(labelText||label(key)); addStat(num,key,amt); pushLog(labelText||label(key), playerText(num)); render(); }
+function bumpShot(num,alsoSog){ checkpoint('Shot'); addStat(num,'ts',1); if(alsoSog) addStat(num,'sog',1); pushLog(alsoSog?'Shot on Goal':'Shot', playerText(num)); render(); }
+function quickGoalCard(num){ checkpoint('Goal'); addStat(num,'goals',1); addStat(num,'ts',1); addStat(num,'sog',1); g().gf++; pushLog('Goal', playerText(num)); render(); }
+function goalieSave(num){ checkpoint('Save'); addStat(num,'sv',1); pushLog('Save', playerText(num)); render(); }
+function decrementLatest(num){ checkpoint('Manual decrement'); const p=player(num); const keys=['pen','sv','dw','dc','to','ct','gb','sog','ts','assists','goals']; for(const k of keys){ if(p[k]>0){ p[k]--; if(k==='goals') g().gf=Math.max(0,g().gf-1); break; } } render(); }
+function playerText(num){ const p=player(num); return p?`#${p.num} ${p.name}`:''; }
+function logGoalQuick(){ syncForm(); const scorer=player(els.quickScorer.value); if(!scorer) return alert('Pick a scorer first.'); checkpoint('Quick goal'); addStat(scorer.num,'goals',1); addStat(scorer.num,'ts',1); addStat(scorer.num,'sog',1); const assist=player(els.quickAssist.value); if(assist) addStat(assist.num,'assists',1); g().gf++; pushLog('Goal', playerText(scorer.num), assist?`Assist: ${playerText(assist.num)}`:''); render(); switchTab('log'); }
+function addManualLog(){ checkpoint('Manual log'); g().log.unshift({quarter:g().quarter,clock:g().clock||'12:00',event:'',player:'',note:''}); render(); }
+function oppGoal(withGoalieGA=true){ checkpoint('Opponent goal'); g().ga++; if(withGoalieGA && g().goalieNum) addStat(g().goalieNum,'ga',1); pushLog('Opponent Goal','Opponent',''); render(); }
+function saveGame(){ syncForm(); const idx=state.saved.findIndex(x=>x.id===g().id); const copy=clone(g()); if(idx>=0) state.saved[idx]=copy; else state.saved.unshift(copy); render(); alert('Game saved on this iPad/browser.'); }
+function loadSaved(id){ const game=state.saved.find(x=>x.id===id); if(!game) return; state.current=clone(game); render(); switchTab('game'); }
+function exportCsv(){ syncForm(); const rows=[['Team',g().level],['Date',g().date],['Opponent',g().opponent],['Location',g().location],['GF',g().gf],['GA',g().ga],['Quarter',g().quarter],['Clock',g().clock],[],['#','Name','Goals','Assists','TS','SOG','GB','CT','TO','DC','DW','SV','GA','Pen']]; g().players.forEach(p=>rows.push([p.num,p.name,p.goals,p.assists,p.ts,p.sog,p.gb,p.ct,p.to,p.dc,p.dw,p.sv,p.ga,p.pen])); rows.push([]); rows.push(['Quarter','Clock','Event','Player','Note']); g().log.forEach(r=>rows.push([r.quarter,r.clock,r.event,r.player,r.note])); download('creekside_game.csv', rows.map(r=>r.map(v=>`"${String(v??'').replaceAll('"','""')}"`).join(',')).join('\n'),'text/csv'); }
+function exportJson(){ download('creekside_tracker_backup.json', JSON.stringify(state,null,2),'application/json'); }
+function download(name,content,type){ const blob=new Blob([content],{type}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),800); }
+function clearCurrent(){ if(!confirm('Clear the current game?')) return; state.current=newGame(g().level); render(); }
+function clearSaved(){ if(!confirm('Delete all saved games from this device?')) return; state.saved=[]; render(); }
+function newBlankGame(){ state.current=newGame(g().level); render(); }
+function printRecap(){ if(!els.recap.value) generateRecap(); const w=window.open('','_blank'); if(!w) return alert('Pop-up blocked.'); const text=els.recap.value.replace(/\n/g,'<br>'); w.document.write(`<html><head><title>Game Recap</title><style>body{font-family:-apple-system,Segoe UI,Arial;padding:24px;line-height:1.5} h1{font-size:20px}</style></head><body><h1>${g().level} vs ${g().opponent||'Opponent'}</h1><p>${text}</p></body></html>`); w.document.close(); w.print(); }
+function generateRecap(){ syncForm(); const t=totals(); const result=g().gf>g().ga?'won':g().gf<g().ga?'fell':'tied'; const score=`${g().gf}-${g().ga}`; const parts=[`${g().level} ${result} ${g().location==='Home'?'at home':'on the road'} against ${g().opponent||'their opponent'} ${score}.`,`The team finished with ${t.sog} shots on goal, ${t.gb} ground balls, ${t.dc} draw controls, ${t.ct} caused turnovers, and ${t.sv} saves.`];
+  const entries=[['Goals','goals'],['Assists','assists'],['Ground balls','gb'],['Draw controls','dc'],['Saves','sv']].map(([label,key])=>{const p=topPlayer(g(),key); return p&&p[key]?`${label} leader: ${p.name} (${p[key]}).`:null;}).filter(Boolean);
+  if(entries.length) parts.push(entries.join(' ')); if(g().notes) parts.push(g().notes); els.recap.value=parts.join(' '); g().recap=els.recap.value; saveState(); }
+async function copyRecap(){ if(!els.recap.value) generateRecap(); try{ await navigator.clipboard.writeText(els.recap.value); alert('Recap copied.'); }catch(e){ alert('Copy is not available here.'); } }
+function updateLog(i,key,val){ g().log[i][key]=val; saveState(); }
+function deleteLog(i){ checkpoint('Delete log'); g().log.splice(i,1); render(); }
+window.updateLog=updateLog; window.deleteLog=deleteLog; window.loadSaved=loadSaved;
+
+['date','opponent','location','quarter','clock','goalieMin','notes'].forEach(id=>$(id).addEventListener('input',()=>{syncForm(); renderSummary(); saveState();}));
+$('level').addEventListener('change',e=>setLevel(e.target.value)); $('goalie').addEventListener('change',()=>{syncForm(); saveState();});
+$('gfPlus').onclick=()=>{checkpoint('Goal +1'); g().gf++; pushLog('Goal','Creekside','Manual scoreboard'); render();};
+$('gfMinus').onclick=()=>{checkpoint('Goal -1'); g().gf=Math.max(0,g().gf-1); render();};
+$('gaPlus').onclick=()=>oppGoal(true); $('gaMinus').onclick=()=>{checkpoint('Opponent goal -1'); g().ga=Math.max(0,g().ga-1); if(g().goalieNum) addStat(g().goalieNum,'ga',-1); render();};
+$('oppShot').onclick=()=>{ if(!g().goalieNum) return alert('Pick a goalie first.'); checkpoint('Shot faced'); addStat(g().goalieNum,'sv',1); pushLog('Save', playerText(g().goalieNum),'Opponent shot faced'); render(); };
+$('syncGoals').onclick=()=>{ checkpoint('Sync goals'); g().gf=g().players.reduce((s,p)=>s+Number(p.goals||0),0); render(); };
+$('saveGame').onclick=saveGame; $('newGame').onclick=newBlankGame; $('undoBtn').onclick=undo; $('exportCsv').onclick=exportCsv; $('printRecap').onclick=printRecap;
+$('logGoal').onclick=logGoalQuick; $('logShot').onclick=()=>{ const num=els.quickScorer.value; if(!num) return alert('Pick a player first.'); bumpShot(num,true); };
+$('logGB').onclick=()=>{ const num=els.quickUtility.value; if(!num) return alert('Pick a player first.'); bump(num,'gb',1,'Ground Ball'); };
+$('logDC').onclick=()=>{ const num=els.quickUtility.value; if(!num) return alert('Pick a player first.'); bump(num,'dc',1,'Draw Control'); };
+$('logSave').onclick=()=>{ const num=g().goalieNum||els.quickUtility.value; if(!num) return alert('Pick a goalie first.'); goalieSave(num); };
+$('oppOnlyGoal').onclick=()=>oppGoal(false); $('quickTO').onclick=()=>{const num=els.quickUtility.value;if(!num) return alert('Pick a player first.'); bump(num,'to',1,'Turnover');}; $('quickCT').onclick=()=>{const num=els.quickUtility.value;if(!num) return alert('Pick a player first.'); bump(num,'ct',1,'Caused TO');}; $('quickPenalty').onclick=()=>{const num=els.quickUtility.value;if(!num) return alert('Pick a player first.'); bump(num,'pen',1,'Penalty');};
+$('generateRecap').onclick=generateRecap; $('copyRecap').onclick=copyRecap; $('clearCurrent').onclick=clearCurrent; $('clearSaved').onclick=clearSaved; $('exportJson').onclick=exportJson;
+$('importJsonBtn').onclick=()=>els.importJsonFile.click();
+els.importJsonFile.addEventListener('change', async e=>{const file=e.target.files[0]; if(!file) return; try{ const data=JSON.parse(await file.text()); if(data.current&&data.saved){state=data; render(); alert('Backup imported.');} else alert('That file is not a valid backup.'); }catch(err){ alert('Could not read that file.'); } e.target.value='';});
+$('downloadHtml').onclick=async()=>{ try{ const resp=await fetch('./index.html'); download('creekside_tracker_pro.html', await resp.text(),'text/html'); }catch(e){ alert('Could not package the file from this location.'); } };
+$('savedFilter').addEventListener('change',renderSaved); $('savedSearch').addEventListener('input',renderSaved); $('addManualLog').onclick=addManualLog;
+function maybeInstall(){ if(location.protocol.startsWith('http')) $('storagePill').textContent='Ready for Home Screen'; }
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+maybeInstall(); render();
+</script>
+</body>
+</html>

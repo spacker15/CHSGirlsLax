@@ -77,6 +77,13 @@ button.big{min-height:var(--tap)}
 .headerline{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
 .sticky{position:sticky;top:0;z-index:4;background:linear-gradient(var(--bg),var(--bg))}
 .hidden{display:none}
+.pill.swing{background:#fef3c7;color:#92400e;border-color:#fde68a}
+.pill.goalie{background:#ede9fe;color:#6d28d9;border-color:#ddd6fe}
+.player.inactive{opacity:.55;background:#f8fafc}
+.section-title{margin:6px 0 4px;font-size:.85rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;font-weight:700}
+.player-badges{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.edit-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.edit-row button{min-height:40px;font-size:.82rem}
 </style>
 </head>
 <body>
@@ -196,9 +203,13 @@ button.big{min-height:var(--tap)}
     <div class="card stack">
       <div class="headerline">
         <h2 style="margin:0">Player Cards</h2>
-        <div class="pill" id="rosterCount">0 players</div>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+          <div class="pill" id="rosterCount">0 players</div>
+          <button class="soft" id="statsToggleBtn">Showing: Common</button>
+          <button class="soft" id="editRosterBtn">Edit Roster</button>
+        </div>
       </div>
-      <div class="players" id="players"></div>
+      <div id="players"></div>
     </div>
   </section>
 
@@ -263,12 +274,15 @@ const ROSTERS={
 };
 const STORAGE='creekside-lax-pro-v2';
 const STAT_KEYS=['goals','assists','ts','sog','gb','ct','to','dc','dw','sv','ga','min','pen'];
+const SWING_NAMES=(function(){const jv=new Set(ROSTERS.JV.map(p=>p.name));return new Set(ROSTERS.Varsity.map(p=>p.name).filter(n=>jv.has(n)));})();
+const isSwingName=name=>SWING_NAMES.has(name);
 const $=id=>document.getElementById(id);
-const els=['level','date','opponent','location','quarter','clock','goalie','goalieMin','gf','ga','periodText','clockText','summary','quickScorer','quickAssist','quickUtility','players','leaders','notes','recap','savedGames','savedFilter','savedSearch','savedCount','savedFilter','savedSearch','seasonSnapshot','seasonLeadersJV','seasonLeadersVarsity','storagePill','rosterCount','savedCount','logWrap','importJsonFile'].reduce((a,id)=>(a[id]=$(id),a),{});
+const els=['level','date','opponent','location','quarter','clock','goalie','goalieMin','gf','ga','periodText','clockText','summary','quickScorer','quickAssist','quickUtility','players','leaders','notes','recap','savedGames','savedFilter','savedSearch','savedCount','savedFilter','savedSearch','seasonSnapshot','seasonLeadersJV','seasonLeadersVarsity','storagePill','rosterCount','savedCount','logWrap','importJsonFile','statsToggleBtn','editRosterBtn'].reduce((a,id)=>(a[id]=$(id),a),{});
+let uiState={editRoster:false};
 
-function makePlayer(p){return {...p,goals:0,assists:0,ts:0,sog:0,gb:0,ct:0,to:0,dc:0,dw:0,sv:0,ga:0,min:0,pen:0};}
+function makePlayer(p){return {...p,rostered:true,goalie:!!p.goalie,goals:0,assists:0,ts:0,sog:0,gb:0,ct:0,to:0,dc:0,dw:0,sv:0,ga:0,min:0,pen:0};}
 function newGame(level='JV'){
-  return {id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())),level,date:new Date().toISOString().slice(0,10),opponent:'',location:'Home',quarter:'Q1',clock:'12:00',gf:0,ga:0,goalieNum:'',goalieMin:0,notes:'',recap:'',log:[],history:[],players:ROSTERS[level].map(makePlayer)};
+  return {id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())),level,date:new Date().toISOString().slice(0,10),opponent:'',location:'Home',quarter:'Q1',clock:'12:00',gf:0,ga:0,goalieNum:'',goalieMin:0,notes:'',recap:'',statsMode:'common',log:[],history:[],players:ROSTERS[level].map(makePlayer)};
 }
 function loadState(){try{return JSON.parse(localStorage.getItem(STORAGE))||{current:newGame('JV'),saved:[]};}catch(e){return{current:newGame('JV'),saved:[]};}}
 let state=loadState();
@@ -293,13 +307,42 @@ function renderSummary(){const t=totals(); const data=[['Goals',g().gf],['Shots'
   els.summary.innerHTML=data.map(([k,v])=>`<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
   els.gf.textContent=g().gf; els.ga.textContent=g().ga; els.periodText.textContent=g().quarter; els.clockText.textContent=g().clock||'12:00';
 }
-function statLine(p){return `G ${p.goals} · A ${p.assists} · TS ${p.ts} · SOG ${p.sog} · GB ${p.gb} · CT ${p.ct} · TO ${p.to} · DC ${p.dc} · DW ${p.dw} · SV ${p.sv}`;}
-function renderPlayers(){els.rosterCount.textContent=`${g().players.length} players`; els.players.innerHTML=g().players.map(p=>`<div class="player"><div class="player-head"><div><div class="player-name">${p.name}</div><div class="player-sub">#${p.num}</div></div><div class="pill">${g().level}</div></div><div class="stats-line">${statLine(p)}</div><div class="tapgrid">${[
-  ['+G',()=>quickGoalCard(p.num),'good'],['+A',()=>bump(p.num,'assists',1,'Assist'),'soft'],['+TS',()=>bumpShot(p.num,false),''],['+SOG',()=>bumpShot(p.num,true),''],['+GB',()=>bump(p.num,'gb',1,'Ground Ball'),''],['+CT',()=>bump(p.num,'ct',1,'Caused TO'),''],['+TO',()=>bump(p.num,'to',1,'Turnover'),'warn'],['+DC',()=>bump(p.num,'dc',1,'Draw Control'),''],['+DW',()=>bump(p.num,'dw',1,'Draw Win'),''],['+SV',()=>goalieSave(p.num),''],['+P',()=>bump(p.num,'pen',1,'Penalty'),'warn'],['-1',()=>decrementLatest(p.num),'bad']
-].map((item,idx)=>`<button class="${item[2]}" data-action="${idx}" data-num="${p.num}">${item[0]}</button>`).join('')}</div></div>`).join('');
+function commonStatLine(p){return `G ${p.goals} · A ${p.assists} · SOG ${p.sog} · GB ${p.gb} · DC ${p.dc}`;}
+function allStatLine(p){return `G ${p.goals} · A ${p.assists} · TS ${p.ts} · SOG ${p.sog} · GB ${p.gb} · CT ${p.ct} · TO ${p.to} · DC ${p.dc} · DW ${p.dw} · P ${p.pen}`;}
+function goalieStatLine(p){const denom=Number(p.sv||0)+Number(p.ga||0); const pct=denom?Math.round((p.sv/denom)*100)+'%':'—'; return `SV ${p.sv} · GA ${p.ga} · SV% ${pct} · Min ${p.min||0}`;}
+function isGoaliePlayer(p){return !!p.goalie || String(p.num)===String(g().goalieNum);}
+function renderPlayers(){
+  const all=g().players; const editMode=uiState.editRoster; const statsMode=g().statsMode||'common';
+  const visible=editMode?all:all.filter(p=>p.rostered!==false);
+  const goalies=visible.filter(isGoaliePlayer);
+  const fielders=visible.filter(p=>!isGoaliePlayer(p));
+  const activeCount=all.filter(p=>p.rostered!==false).length;
+  els.rosterCount.textContent=`${activeCount} rostered · ${all.length} total`;
+  els.statsToggleBtn.textContent=statsMode==='all'?'Showing: All':'Showing: Common';
+  els.editRosterBtn.textContent=editMode?'Done Editing':'Edit Roster';
+  els.editRosterBtn.classList.toggle('dark',editMode);
+  const cardHtml=(p,opts={})=>{
+    const line=opts.goalie?goalieStatLine(p):(statsMode==='all'?allStatLine(p):commonStatLine(p));
+    const swingBadge=isSwingName(p.name)?'<span class="pill swing">Swing</span>':'';
+    const goalieBadge=opts.goalie?'<span class="pill goalie">Goalie</span>':'';
+    const inactive=p.rostered===false?' inactive':'';
+    const actions=[['+G',0,'good'],['+A',1,'soft'],['+TS',2,''],['+SOG',3,''],['+GB',4,''],['+CT',5,''],['+TO',6,'warn'],['+DC',7,''],['+DW',8,''],['+SV',9,''],['+P',10,'warn'],['-1',11,'bad']];
+    const tap=actions.map(a=>`<button class="${a[2]}" data-action="${a[1]}" data-num="${p.num}">${a[0]}</button>`).join('');
+    const edit=editMode?`<div class="edit-row"><button class="${p.rostered!==false?'good':'bad'}" data-edit="rostered" data-num="${p.num}">${p.rostered!==false?'Active':'Inactive'}</button><button class="${p.goalie?'dark':''}" data-edit="goalie" data-num="${p.num}">${p.goalie?'Goalie ✓':'Mark Goalie'}</button></div>`:'';
+    return `<div class="player${inactive}"><div class="player-head"><div><div class="player-name">${p.name}</div><div class="player-sub">#${p.num}</div></div><div class="player-badges"><span class="pill">${g().level}</span>${swingBadge}${goalieBadge}</div></div><div class="stats-line">${line}</div><div class="tapgrid">${tap}</div>${edit}</div>`;
+  };
+  let html='';
+  if(goalies.length) html+=`<div class="section-title">Goalies</div><div class="players">${goalies.map(p=>cardHtml(p,{goalie:true})).join('')}</div>`;
+  if(fielders.length) html+=`<div class="section-title">Field Players</div><div class="players">${fielders.map(p=>cardHtml(p)).join('')}</div>`;
+  if(!goalies.length&&!fielders.length) html='<div class="empty">No rostered players. Tap "Edit Roster" to add players for this game.</div>';
+  els.players.innerHTML=html;
   document.querySelectorAll('#players button[data-action]').forEach(btn=>{
     const num=btn.dataset.num; const idx=Number(btn.dataset.action); const actions=[()=>quickGoalCard(num),()=>bump(num,'assists',1,'Assist'),()=>bumpShot(num,false),()=>bumpShot(num,true),()=>bump(num,'gb',1,'Ground Ball'),()=>bump(num,'ct',1,'Caused TO'),()=>bump(num,'to',1,'Turnover'),()=>bump(num,'dc',1,'Draw Control'),()=>bump(num,'dw',1,'Draw Win'),()=>goalieSave(num),()=>bump(num,'pen',1,'Penalty'),()=>decrementLatest(num)];
     btn.onclick=actions[idx];
+  });
+  document.querySelectorAll('#players button[data-edit]').forEach(btn=>{
+    const num=btn.dataset.num; const kind=btn.dataset.edit;
+    btn.onclick=()=>{const p=player(num); if(!p) return; if(kind==='rostered') p.rostered=p.rostered===false; else if(kind==='goalie') p.goalie=!p.goalie; saveState(); render();};
   });
 }
 function renderLeaders(){ const rows=['goals','assists','sog','gb','dc','sv'].map(k=>{const p=topPlayer(g(),k); return `<tr><td>${label(k)}</td><td>${p?`${p.name} (#${p.num})`:'—'}</td><td>${p?p[k]:0}</td></tr>`;}).join(''); els.leaders.innerHTML=`<table class="table"><thead><tr><th>Stat</th><th>Leader</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table>`; }
@@ -310,7 +353,7 @@ function renderSeason(){ const jv=aggregateByLevel('JV'), v=aggregateByLevel('Va
   const leaderTable=data=>`<table class="table"><thead><tr><th>Stat</th><th>Leader</th><th>Total</th></tr></thead><tbody>${['goals','assists','sog','gb','dc','sv'].map(k=>{const arr=[...data.players].sort((a,b)=>(b[k]||0)-(a[k]||0)); const p=arr[0]; return `<tr><td>${label(k)}</td><td>${p&&p[k]?`${p.name} (#${p.num})`:'—'}</td><td>${p&&p[k]?p[k]:0}</td></tr>`;}).join('')}</tbody></table>`;
   els.seasonLeadersJV.innerHTML=leaderTable(jv); els.seasonLeadersVarsity.innerHTML=leaderTable(v);
 }
-function renderForm(){ els.level.innerHTML=['JV','Varsity'].map(v=>`<option ${g().level===v?'selected':''}>${v}</option>`).join(''); els.date.value=g().date||''; els.opponent.value=g().opponent||''; els.location.value=g().location||'Home'; els.quarter.value=g().quarter||'Q1'; els.clock.value=g().clock||'12:00'; els.notes.value=g().notes||''; els.goalieMin.value=g().goalieMin||0; fillSelect(els.quickScorer,g().players); fillSelect(els.quickAssist,g().players); fillSelect(els.quickUtility,g().players); fillSelect(els.goalie,g().players); els.goalie.value=g().goalieNum||''; }
+function renderForm(){ els.level.innerHTML=['JV','Varsity'].map(v=>`<option ${g().level===v?'selected':''}>${v}</option>`).join(''); els.date.value=g().date||''; els.opponent.value=g().opponent||''; els.location.value=g().location||'Home'; els.quarter.value=g().quarter||'Q1'; els.clock.value=g().clock||'12:00'; els.notes.value=g().notes||''; els.goalieMin.value=g().goalieMin||0; const rostered=g().players.filter(p=>p.rostered!==false); fillSelect(els.quickScorer,rostered); fillSelect(els.quickAssist,rostered); fillSelect(els.quickUtility,rostered); fillSelect(els.goalie,rostered); els.goalie.value=g().goalieNum||''; }
 function render(){ renderForm(); renderSummary(); renderPlayers(); renderLeaders(); renderLog(); renderSaved(); renderSeason(); saveState(); }
 
 function pushLog(event, playerText='', note=''){ g().log.unshift({quarter:g().quarter,clock:g().clock||'12:00',event,player:playerText,note}); }
@@ -358,6 +401,8 @@ $('importJsonBtn').onclick=()=>els.importJsonFile.click();
 els.importJsonFile.addEventListener('change', async e=>{const file=e.target.files[0]; if(!file) return; try{ const data=JSON.parse(await file.text()); if(data.current&&data.saved){state=data; render(); alert('Backup imported.');} else alert('That file is not a valid backup.'); }catch(err){ alert('Could not read that file.'); } e.target.value='';});
 $('downloadHtml').onclick=async()=>{ try{ const resp=await fetch('./index.html'); download('creekside_tracker_pro.html', await resp.text(),'text/html'); }catch(e){ alert('Could not package the file from this location.'); } };
 $('savedFilter').addEventListener('change',renderSaved); $('savedSearch').addEventListener('input',renderSaved); $('addManualLog').onclick=addManualLog;
+$('statsToggleBtn').onclick=()=>{ g().statsMode=(g().statsMode==='all')?'common':'all'; saveState(); render(); };
+$('editRosterBtn').onclick=()=>{ uiState.editRoster=!uiState.editRoster; render(); };
 function maybeInstall(){ if(location.protocol.startsWith('http')) $('storagePill').textContent='Ready for Home Screen'; }
 if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
 maybeInstall(); render();
